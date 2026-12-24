@@ -1,0 +1,18 @@
+# Cloned service repos
+repos/*
+!repos/.gitkeep
+
+# All skill/agent output
+artifacts/*
+!artifacts/.gitkeep
+
+# Historical RCA docs may contain sensitive incident details — opt in deliberately
+input/RCAdocs/*
+!input/RCAdocs/.gitkeep
+
+# Local workflow log
+logs/*.log
+!logs/.gitkeep
+
+# Local MCP config with personal credentials
+.devin/mcp_config.local.json

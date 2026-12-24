@@ -1,0 +1,37 @@
+# debug_RCA services template — copy entries into services.yaml
+# Fields marked (auto) are filled by /service_register_debug_skill from the repo.
+# Fields marked (manual) must be looked up by hand (see comments).
+
+services:
+  - name: <service-name>                    # manual: common name used everywhere
+    asv: <ASV>                               # (auto) Bogiefile asv:
+    repo: <github-repo-url>                  # manual: enables /service_register_debug_skill
+    dependencies: []                         # (auto) *_URL env vars → other services
+
+    slack:
+      name: <channel-name-no-hash>           # manual: Slack channel name
+      id: <CXXXXXXXXXX>                      # manual: channel details → bottom of panel
+      workspace: <workspace-name>            # manual: your Slack workspace name
+      upstream_channels: []                  # manual: dependency on-call channels
+
+    pagerduty:
+      service_id: <PXXXXXX>                  # manual: PagerDuty service URL segment
+
+    splunk:
+      index: <index-name>                    # (auto) from Bogiefile/splunk config
+      source: <log-source>                   # (auto)
+      service_field: <SERVICE-FIELD-VALUE>  # manual: `index=* | stats count by SERVICE`
+
+    newrelic:
+      account_id_prod: "<account-id>"        # manual: NR account settings
+      account_id_qa: "<account-id>"          # manual
+      regions: []                            # (auto) OTEL_SERVICE_NAME per region
+      asv: <primary-asv>                     # manual: your primary ASV
+      metric_prefix: <prefix>                # (auto) custom metric prefix in Bogiefile
+      routes: []                             # manual: HTTP paths the service serves
+      incident_policy_patterns: []           # manual: substrings matching NR alert policy names
+
+    cloudwatch:
+      region: <aws-region>                   # manual
+      log_group_prefix: <prefix>             # manual
+      alarms: []                             # (auto) Bogiefile alarm blocks

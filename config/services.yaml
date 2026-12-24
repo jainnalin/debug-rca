@@ -1,0 +1,47 @@
+# debug_RCA service registry — one entry per monitored service
+# Edit this file. /service_register_debug_skill auto-fills repo-derived fields.
+
+services:
+  - name: payments-api
+    asv: PAYMENTS
+    repo: https://github.com/acme/payments-api
+    dependencies:
+      - name: ledger-service
+        repo: https://github.com/acme/ledger-service
+
+    slack:
+      name: payments-oncall
+      id: C0123456789
+      workspace: example-workspace
+      upstream_channels:
+        - name: ledger-oncall
+          id: C9876543210
+
+    pagerduty:
+      service_id: PXXXXXX
+
+    splunk:
+      index: payments
+      source: payments-api
+      service_field: PAYMENTS-API   # value seen in Splunk SERVICE field
+
+    newrelic:
+      account_id_prod: "1234567"
+      account_id_qa: "7654321"
+      regions:
+        - us-east-1
+      asv: PAYMENTS
+      metric_prefix: payments
+      routes:
+        - /api/payments
+        - /api/payments/:id
+      incident_policy_patterns:
+        - payments
+        - payment-processing
+
+    cloudwatch:
+      region: us-east-1
+      log_group_prefix: /ecs/payments-api
+      alarms:
+        - payments-api-5xx
+        - payments-api-latency-p99

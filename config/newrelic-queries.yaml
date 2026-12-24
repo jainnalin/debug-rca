@@ -1,0 +1,38 @@
+# NRQL triage query templates for newrelic_investigator
+# Variables: {{APP}}, {{ACCOUNT_ID}}, {{START}}, {{END}}, {{ASV}}
+
+golden_signals:
+  - name: throughput_and_latency
+    nrql: >
+      SELECT count(*) AS throughput, average(duration)*1000 AS avg_ms,
+             percentile(duration,95)*1000 AS p95_ms, percentile(duration,99)*1000 AS p99_ms
+      FROM Transaction WHERE appName='{{APP}}'
+      SINCE '{{START}}' UNTIL '{{END}}' TIMESERIES 5 minutes
+
+  - name: error_rate
+    nrql: >
+      SELECT percentage(count(*), WHERE error IS true) AS error_pct, count(*) AS total
+      FROM Transaction WHERE appName='{{APP}}'
+      SINCE '{{START}}' UNTIL '{{END}}' TIMESERIES 5 minutes
+
+errors:
+  - name: top_error_classes
+    nrql: >
+      SELECT count(*) FROM TransactionError
+      WHERE appName='{{APP}}'
+      FACET error.class, error.message
+      SINCE '{{START}}' UNTIL '{{END}}' LIMIT 20
+
+deploys:
+  - name: recent_deployments
+    nrql: >
+      SELECT timestamp, entity.name, version, deploymentType
+      FROM Deployment SINCE '{{START}}' UNTIL '{{END}}'
+      FACET entity.name LIMIT 50
+
+alerts:
+  - name: nr_incidents
+    nrql: >
+      SELECT timestamp, title, state, issueUrl
+      FROM NrAiIncident WHERE policyName LIKE '%{{ASV}}%'
+      SINCE '{{START}}' UNTIL '{{END}}'
