@@ -119,6 +119,7 @@ debug_RCA/
 ├── scripts/
 │   └── md_to_pdf.py                 # markdown → PDF via styled HTML + headless Chrome
 ├── framework/                       # standalone LangGraph + Claude pipeline (see framework/README.md)
+├── benchmarks/                      # synthetic incident suite + evaluator (see benchmarks/README.md)
 └── logs/
     └── debug-workflow.log           # append-only workflow log
 ```

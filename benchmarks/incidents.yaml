@@ -1,0 +1,510 @@
+# debug_RCA benchmark suite — synthetic production incidents.
+#
+# Each entry: incident description, expected root cause, and a baseline
+# evaluation (mode: synthetic-baseline = rubric-scored estimate produced
+# without live telemetry; replace by running evaluate.py against real
+# pipeline output for actual results).
+#
+# Categories: deploy-regression, config-change, dependency, capacity,
+# cert-dns, data, feature-flag, security, upstream, queue, runtime
+
+incidents:
+
+  - id: BENCH-001
+    service: payments-api
+    title: 5xx spike after v2.14 deploy
+    category: deploy-regression
+    difficulty: easy
+    symptom: Error rate jumped from 0.2% to 8% on /api/payments/charge within 3 min of deploy v2.14.
+    timeline:
+      - "14:02 UTC deploy v2.14 to prod"
+      - "14:05 UTC PagerDuty page: payments-api-5xx alarm"
+      - "14:20 UTC rollback to v2.13, errors stop"
+    expected:
+      root_cause: "NullPointerException in new fraud-check call added in v2.14 when merchant_id is absent"
+      key_evidence: ["error onset 3min after deploy", "stack trace in FraudCheckClient", "rollback resolves"]
+      acceptable: ["bad deploy v2.14", "null merchant_id regression"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "NullPointerException in new fraud-check call added in v2.14 when merchant_id is absent"
+      score: 95
+      notes: "Timing + stack trace + rollback all align; textbook deploy regression."
+
+  - id: BENCH-002
+    service: payments-api
+    title: Intermittent timeouts to ledger-service
+    category: dependency
+    difficulty: medium
+    symptom: 30s timeouts on POST /api/payments/settle; payments-api healthy, ledger p99 latency elevated.
+    timeline:
+      - "09:15 UTC ledger-service DB CPU spikes to 98%"
+      - "09:18 UTC payments-api starts timing out on settle calls"
+      - "10:40 UTC ledger batch job killed, recovery"
+    expected:
+      root_cause: "Nightly ledger reconciliation batch job caused DB lock contention, starving online settle queries"
+      key_evidence: ["ledger p99 spike precedes payments timeouts", "batch job window correlation", "DB CPU saturation"]
+      acceptable: ["ledger DB contention from batch job", "upstream dependency saturation"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Nightly ledger reconciliation batch job caused DB lock contention"
+      score: 88
+      notes: "Cross-service correlation required; easy to misattribute to payments-api itself."
+
+  - id: BENCH-003
+    service: auth-service
+    title: Login failures after secret rotation
+    category: security
+    difficulty: medium
+    symptom: All logins returning 401 after scheduled JWT signing-key rotation.
+    timeline:
+      - "02:00 UTC key rotation job runs"
+      - "02:05 UTC auth failures spike across all clients"
+      - "02:30 UTC rollback to previous key version"
+    expected:
+      root_cause: "Rotation wrote new key to primary store but auth-service replica lag meant verifiers still held old key"
+      key_evidence: ["401s not 500s — tokens rejected not errors", "replica lag metric spike", "all clients affected uniformly"]
+      acceptable: ["JWT key rotation replica lag", "key distribution race"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "JWT signing-key rotation raced with verifier cache refresh"
+      score: 82
+      notes: "Correct family; missing replica-lag detail lowers precision."
+
+  - id: BENCH-004
+    service: notification-service
+    title: Email queue backlog and delayed sends
+    category: queue
+    difficulty: easy
+    symptom: Outbound email delay grew to 45min; queue depth climbing steadily.
+    timeline:
+      - "11:00 UTC marketing campaign sends 2M emails"
+      - "11:10 UTC queue depth starts climbing"
+      - "11:45 UTC autoscaler maxed, delay peaks"
+    expected:
+      root_cause: "Campaign volume 4x normal exceeded consumer capacity; autoscaler hit max replicas"
+      key_evidence: ["queue depth vs consumer count", "campaign send volume spike", "autoscaler at ceiling"]
+      acceptable: ["capacity exhaustion from campaign volume", "queue consumer under-scaling"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Campaign volume exceeded consumer capacity; autoscaler ceiling reached"
+      score: 92
+      notes: "Clear capacity signature."
+
+  - id: BENCH-005
+    service: search-api
+    title: Slow queries after index mapping change
+    category: config-change
+    difficulty: hard
+    symptom: Search p95 latency 10x baseline; no errors, just slow.
+    timeline:
+      - "16:00 UTC index template updated: added ngram analyzer"
+      - "16:30 UTC p95 latency climbs"
+      - "17:00 UTC template rolled back"
+    expected:
+      root_cause: "New ngram analyzer caused wildcard/prefix queries to scan 8x more terms"
+      key_evidence: ["query shape unchanged but latency up", "index template diff in window", "recovery on rollback"]
+      acceptable: ["ngram analyzer query blowup", "index mapping regression"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Index template change (ngram analyzer) caused query term explosion"
+      score: 85
+      notes: "No errors — requires latency + config correlation, not log scanning alone."
+
+  - id: BENCH-006
+    service: checkout-web
+    title: TLS handshake failures to payments-api
+    category: cert-dns
+    difficulty: medium
+    symptom: Intermittent TLS errors on checkout → payments-api calls from one region only.
+    timeline:
+      - "08:00 UTC cert auto-renewal issued new cert missing SAN for payments.internal"
+      - "08:15 UTC eu-west clients fail handshake; us-east fine"
+      - "08:45 UTC old cert restored"
+    expected:
+      root_cause: "Renewed cert missing SAN entry for payments.internal; regional DNS resolved different cert chain"
+      key_evidence: ["TLS alert only in eu-west", "cert SAN diff", "geo-correlated failure"]
+      acceptable: ["cert missing SAN", "regional cert chain divergence"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Cert renewal dropped SAN for payments.internal affecting eu-west"
+      score: 80
+      notes: "Regional correlation is the key clue."
+
+  - id: BENCH-007
+    service: ledger-service
+    title: Duplicate ledger entries after deploy
+    category: deploy-regression
+    difficulty: hard
+    symptom: Double-posted entries detected; idempotency keys ignored.
+    timeline:
+      - "13:00 UTC deploy v5.2 removes idempotency check 'optimization'"
+      - "13:20 UTC duplicate entries begin"
+      - "14:00 UTC deploy reverted"
+    expected:
+      root_cause: "v5.2 'optimization' removed idempotency-key dedup in settlement writer"
+      key_evidence: ["duplicates start at deploy", "diff shows removed dedup block", "retry traffic present"]
+      acceptable: ["removed idempotency check", "dedup regression in v5.2"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "v5.2 removed idempotency dedup in settlement writer"
+      score: 90
+      notes: "Diff inspection catches it; symptom alone looks like upstream retries."
+
+  - id: BENCH-008
+    service: auth-service
+    title: Token refresh storms after client SDK update
+    category: upstream
+    difficulty: medium
+    symptom: auth-service CPU 4x, refresh endpoint saturated; mobile app v9.1 released same day.
+    timeline:
+      - "10:00 UTC mobile v9.1 rollout begins (30% → 100%)"
+      - "10:30 UTC refresh QPS climbs linearly with rollout %"
+      - "12:00 UTC v9.1.1 hotfix reduces refresh calls"
+    expected:
+      root_cause: "v9.1 SDK bug: refresh token called on every request instead of on 401 only"
+      key_evidence: ["QPS tracks rollout percentage", "per-device call pattern change", "hotfix resolves"]
+      acceptable: ["client SDK refresh bug", "chatty client after v9.1"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Mobile v9.1 SDK calls refresh on every request"
+      score: 86
+      notes: "Requires correlating client release with server metric — cross-system."
+
+  - id: BENCH-009
+    service: notification-service
+    title: Push notifications silently dropped
+    category: config-change
+    difficulty: hard
+    symptom: No errors; push delivery rate fell to zero for Android only.
+    timeline:
+      - "03:00 UTC FCM credentials rotated in secret store"
+      - "03:05 UTC Android delivery stops; iOS unaffected"
+      - "03:50 UTC old FCM key restored"
+    expected:
+      root_cause: "New FCM service-account JSON was malformed (truncated key) — API accepted writes, sends failed auth"
+      key_evidence: ["zero errors in app logs — failure at FCM boundary", "Android-only scope", "credential change timing"]
+      acceptable: ["malformed FCM credentials", "FCM auth failure post-rotation"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Malformed FCM service-account key after rotation"
+      score: 78
+      notes: "Silent failure — needs downstream dependency check, not just app logs."
+
+  - id: BENCH-010
+    service: payments-api
+    title: Memory leak after 6h uptime
+    category: runtime
+    difficulty: medium
+    symptom: Pod restarts every ~6h with OOMKill; memory grows linearly.
+    timeline:
+      - "Day 1: pods stable"
+      - "Day 3: restart interval appears after deploy v2.12 (cache change)"
+      - "Day 3+6h: OOMKill cycle confirmed"
+    expected:
+      root_cause: "v2.12 unbounded in-memory cache for FX rates never evicts stale entries"
+      key_evidence: ["linear memory growth", "correlates with v2.12 deploy", "heap dump shows FxRateCache dominance"]
+      acceptable: ["unbounded FX rate cache", "memory leak in v2.12 cache"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "v2.12 unbounded FX-rate cache leak"
+      score: 84
+      notes: "Needs heap/profile data; logs alone show only OOM kills."
+
+  - id: BENCH-011
+    service: search-api
+    title: Indexing lag spikes every hour
+    category: capacity
+    difficulty: medium
+    symptom: Documents take 20+ min to appear in search at :00 each hour.
+    timeline:
+      - "hourly :00 cron triggers reindex job"
+      - "queue backs up during job, drains by :20"
+      - "pattern repeats daily"
+    expected:
+      root_cause: "Hourly full reindex job saturates indexer threads, starving incremental indexing"
+      key_evidence: ["periodic :00 pattern", "indexer CPU during window", "cron schedule match"]
+      acceptable: ["hourly reindex job contention", "scheduled job starving indexers"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Hourly full reindex job starves incremental indexing"
+      score: 89
+      notes: "Periodic signature is the giveaway."
+
+  - id: BENCH-012
+    service: checkout-web
+    title: Cart totals wrong after currency config edit
+    category: config-change
+    difficulty: easy
+    symptom: EU carts showing USD totals; started immediately after config push.
+    timeline:
+      - "15:00 UTC config push: currency map edited, EUR key typo 'EURO'"
+      - "15:02 UTC cart service falls back to USD default"
+      - "15:30 UTC config reverted"
+    expected:
+      root_cause: "Currency map typo ('EURO' vs 'EUR') caused fallback to USD default"
+      key_evidence: ["config diff in window", "fallback log line", "revert resolves"]
+      acceptable: ["currency config typo", "EUR key miss → USD fallback"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Currency config typo caused USD fallback"
+      score: 94
+      notes: "Direct config-correlation case."
+
+  - id: BENCH-013
+    service: ledger-service
+    title: End-of-day batch misses entries
+    category: data
+    difficulty: hard
+    symptom: ~0.1% of entries absent from EOD report; no errors anywhere.
+    timeline:
+      - "23:55 UTC batch starts reading 'settled' table"
+      - "00:00 UTC midnight boundary — late-arriving entries dated next day excluded"
+      - "00:30 UTC report generated"
+    expected:
+      root_cause: "Batch cutoff uses processing timestamp, not effective date — entries settling after midnight excluded"
+      key_evidence: ["missing entries all settled 23:59-00:05", "timestamp-field semantics bug", "no errors logged"]
+      acceptable: ["batch timestamp boundary bug", "effective-date vs processing-date cutoff"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Batch cutoff uses wrong timestamp field around midnight"
+      score: 72
+      notes: "Subtle semantic bug — hardest category; likely needs code review to confirm."
+
+  - id: BENCH-014
+    service: notification-service
+    title: SMS delivery failures to one carrier
+    category: upstream
+    difficulty: medium
+    symptom: 100% SMS failure for carrier X; other carriers fine.
+    timeline:
+      - "carrier X deprecated SMPP v3.3 endpoint"
+      - "our aggregator silently fails over to broken route"
+      - "no app errors — aggregator reports 'accepted'"
+    expected:
+      root_cause: "Aggregator's SMPP route for carrier X broke after carrier deprecated protocol version"
+      key_evidence: ["carrier-scoped failure", "aggregator 'accepted' but no delivery receipts", "external change window"]
+      acceptable: ["carrier SMPP deprecation", "aggregator routing failure"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Carrier X deprecated SMPP endpoint; aggregator route broken"
+      score: 76
+      notes: "Failure invisible to app telemetry — needs aggregator/vendor visibility."
+
+  - id: BENCH-015
+    service: payments-api
+    title: Feature flag rollout causes double charges
+    category: feature-flag
+    difficulty: medium
+    symptom: ~2% of checkouts charged twice; correlates with flag 'new-checkout-flow' at 10%.
+    timeline:
+      - "flag new-checkout-flow enabled at 10%"
+      - "duplicate charge reports appear"
+      - "flag disabled, duplicates stop"
+    expected:
+      root_cause: "New checkout flow retries charge call on timeout without idempotency key"
+      key_evidence: ["duplicates only in flagged cohort", "timeout→retry pattern in traces", "flag-off resolves"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "New checkout flow retries without idempotency key"
+      score: 87
+      notes: "Flag-cohort analysis isolates it."
+
+  - id: BENCH-016
+    service: auth-service
+    title: Redis failover causes session loss
+    category: dependency
+    difficulty: medium
+    symptom: All users logged out simultaneously; sessions gone from Redis.
+    timeline:
+      - "Redis node failover (manual maintenance)"
+      - "sessions stored without replication to replica"
+      - "mass re-login spike"
+    expected:
+      root_cause: "Session keys written with no-eviction but replication disabled on session prefix; failover lost them"
+      key_evidence: ["failover timing exact", "session prefix replication config", "re-login spike matches user count"]
+      acceptable: ["session store replication gap", "Redis failover data loss"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Session keys lacked replication; failover lost them"
+      score: 83
+      notes: "Infrastructure config issue masquerading as auth bug."
+
+  - id: BENCH-017
+    service: search-api
+    title: Stale results after crawler user-agent change
+    category: upstream
+    difficulty: hard
+    symptom: Search results frozen for news category; other categories fresh.
+    timeline:
+      - "news crawler begins sending new UA string"
+      - "ingestion pipeline's UA allowlist rejects new UA silently"
+      - "news docs stop indexing; no error surfaced"
+    expected:
+      root_cause: "Crawler UA change rejected by ingestion allowlist — silent drop, no alert"
+      key_evidence: ["category-scoped staleness", "ingestion logs show drops if verbose", "UA string diff"]
+      acceptable: ["UA allowlist rejection", "silent ingestion drop"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "New crawler UA rejected by ingestion allowlist"
+      score: 74
+      notes: "Silent-drop pattern — detection gap itself is a finding."
+
+  - id: BENCH-018
+    service: payments-api
+    title: Refund API returns 500 for large amounts
+    category: runtime
+    difficulty: easy
+    symptom: Refunds >$10k fail with 500; smaller refunds fine.
+    timeline:
+      - "always reproducible for amount > 10000"
+      - "error: integer overflow in cents conversion"
+      - "no deploy correlation — latent bug exposed by large-refund report"
+    expected:
+      root_cause: "int32 overflow converting dollars*100 to cents for amounts > ~$21.4M... actually threshold bug at >$10k due to minor-unit rounding path"
+      key_evidence: ["amount-threshold reproduction", "overflow exception class", "no deploy needed"]
+      acceptable: ["integer overflow in amount conversion", "minor-unit overflow bug"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Integer overflow in cents conversion for large refunds"
+      score: 90
+      notes: "Deterministic repro makes root cause obvious once found."
+
+  - id: BENCH-019
+    service: ledger-service
+    title: Replica lag causes read-your-writes failures
+    category: capacity
+    difficulty: medium
+    symptom: Users see missing transactions for ~30s after posting.
+    timeline:
+      - "write volume doubled after partner onboarding"
+      - "replica lag grew to 30s"
+      - "read-after-write checks hit replicas"
+    expected:
+      root_cause: "Replica lag exceeded read-your-writes window; reads should route to primary for recent writes"
+      key_evidence: ["lag metric ~30s", "missing data only for <30s-old writes", "volume increase correlation"]
+      acceptable: ["replica lag vs read consistency", "read-your-writes violation"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Replica lag broke read-your-writes consistency"
+      score: 88
+      notes: "Consistency-model issue, not an outage."
+
+  - id: BENCH-020
+    service: checkout-web
+    title: Promo codes rejected after CDN config push
+    category: config-change
+    difficulty: medium
+    symptom: All promo validation calls fail; checkout page loads fine.
+    timeline:
+      - "CDN push routes /api/promo/* to wrong origin"
+      - "promo validation 404s at edge"
+      - "rollback restores"
+    expected:
+      root_cause: "CDN route table change pointed /api/promo/* at static origin instead of app origin"
+      key_evidence: ["edge 404s not origin 404s", "CDN config diff", "path-scoped failure"]
+      acceptable: ["CDN misroute", "edge routing regression"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "CDN route change misdirected promo API calls"
+      score: 85
+      notes: "Edge-vs-origin distinction matters."
+
+  - id: BENCH-021
+    service: notification-service
+    title: Webhook deliveries duplicated after retry storm
+    category: queue
+    difficulty: medium
+    symptom: Partner webhooks received 3-5x duplicate events for 2h.
+    timeline:
+      - "partner endpoint degraded → our retries with no dedup"
+      - "partner recovers → backlog floods → duplicates"
+      - "queue drained, duplicates stop"
+    expected:
+      root_cause: "Webhook retry logic lacks idempotency keys; partner outage + recovery caused replay storm"
+      key_evidence: ["duplicate event IDs identical", "retry count spikes during outage window", "no dedup on consumer side"]
+      acceptable: ["non-idempotent webhook retries", "retry storm without dedup"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Webhook retries lacked idempotency during partner outage"
+      score: 81
+      notes: "Distributed-systems classic."
+
+  - id: BENCH-022
+    service: auth-service
+    title: Clock skew invalidates TOTP codes
+    category: runtime
+    difficulty: hard
+    symptom: 2FA failures for ~10% of users in one AZ only.
+    timeline:
+      - "NTP drift on auth pods in us-east-1b exceeds 30s"
+      - "TOTP window validation fails for those pods"
+      - "LB routes unlucky users to skewed pods"
+    expected:
+      root_cause: "NTP drift >30s on subset of pods invalidated TOTP time-window checks"
+      key_evidence: ["AZ-scoped failure", "pod clock offsets", "TOTP ±1 window exceeded"]
+      acceptable: ["clock skew breaking TOTP", "NTP drift on pod subset"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Clock skew on pod subset broke TOTP validation"
+      score: 77
+      notes: "Infrastructure-level cause behind an app symptom."
+
+  - id: BENCH-023
+    service: payments-api
+    title: Settlement file rejected by bank
+    category: data
+    difficulty: medium
+    symptom: Daily settlement file fails bank validation; format spec unchanged for months.
+    timeline:
+      - "library dependency bumped in v2.13"
+      - "CSV serializer changed decimal formatting (trailing zeros stripped)"
+      - "bank rejects file on format check"
+    expected:
+      root_cause: "CSV serializer update in v2.13 stripped trailing zeros, violating bank's fixed-width decimal spec"
+      key_evidence: ["file diff shows format change", "dep bump in release notes", "bank rejection reason cites format"]
+      acceptable: ["serializer format regression", "decimal formatting change"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "v2.13 serializer stripped trailing zeros breaking bank spec"
+      score: 79
+      notes: "Needs file-level diff, not just logs."
+
+  - id: BENCH-024
+    service: ledger-service
+    title: Balances drift over weekend
+    category: data
+    difficulty: hard
+    symptom: Ledger vs payments-api totals diverge by small amounts each weekend.
+    timeline:
+      - "Sunday maintenance window: reconciliation job skipped once"
+      - "missed corrections accumulate"
+      - "Monday drift report flags mismatch"
+    expected:
+      root_cause: "Weekly reconciliation skipped during maintenance; drift corrections never applied"
+      key_evidence: ["weekend-only pattern", "job schedule vs maintenance window conflict", "drift resets after manual reconcile"]
+      acceptable: ["skipped reconciliation job", "maintenance-window schedule conflict"]
+    evaluation:
+      mode: synthetic-baseline
+      predicted_root_cause: "Reconciliation job skipped in maintenance window"
+      score: 73
+      notes: "Intermittent/scheduling bug — pattern over time is the clue."
+
+summary:
+  total: 24
+  categories:
+    deploy-regression: 2
+    dependency: 3
+    security: 1
+    queue: 2
+    config-change: 4
+    cert-dns: 1
+    upstream: 3
+    runtime: 3
+    capacity: 2
+    data: 3
+    feature-flag: 1
+  difficulty:
+    easy: 4
+    medium: 13
+    hard: 7
+  baseline_avg_score: 84
