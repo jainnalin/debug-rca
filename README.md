@@ -27,6 +27,71 @@ Each subagent degrades gracefully: if a backend's credentials or MCP server aren
 
 ---
 
+## System architecture
+
+```mermaid
+flowchart TB
+    subgraph ENTRY["Entry points"]
+        SKILL["/incident_debug_skill<br/>(Devin session)"]
+        CLI["python -m debug_rca<br/>(framework CLI)"]
+        SINGLE["/*_debug_skill<br/>(single-source checks)"]
+    end
+
+    subgraph ORCH["Orchestration"]
+        subgraph DEVIN["Devin layer (.agents/)"]
+            ORCH_SKILL["incident_debug_skill<br/>prompt-driven coordinator"]
+            SUBS["8 subagent profiles:<br/>pagerduty · slack · splunk · newrelic<br/>cloudwatch · github · patterns · writer"]
+        end
+        subgraph LG["LangGraph layer (framework/)"]
+            GRAPH["StateGraph + RCAState<br/>Send fan-out · checkpoints"]
+            NODES["nodes.py:<br/>intake → resolve → pagerduty →<br/>5 investigators ∥ → patterns →<br/>write_report → score_report"]
+        end
+    end
+
+    subgraph TOOLS["Evidence sources (tools.py / MCP / CLI)"]
+        PD["PagerDuty API"]
+        SL["Slack API"]
+        SP["Splunk REST"]
+        NR["New Relic NerdGraph"]
+        CW["AWS CloudWatch"]
+        GH["GitHub (gh CLI)"]
+    end
+
+    subgraph DATA["Shared state & artifacts"]
+        CFG["config/services.yaml<br/>service registry"]
+        ART["artifacts/<br/>pagerduty · slack · splunk ·<br/>newrelic · cloudwatch · triage"]
+        RCADOCS["input/RCAdocs/<br/>historical RCAs"]
+        LOG["logs/debug-workflow.log"]
+    end
+
+    subgraph LLM["LLM"]
+        CLAUDE["Claude API<br/>(report + score synthesis)"]
+        DEVIN_LLM["Devin agent model<br/>(subagent reasoning)"]
+    end
+
+    OUT["RCA report<br/>report.md + report.pdf"]
+
+    SKILL --> ORCH_SKILL --> SUBS
+    SINGLE --> SUBS
+    CLI --> GRAPH --> NODES
+
+    SUBS --> TOOLS
+    NODES --> TOOLS
+    TOOLS -.->|"MCP or REST/CLI fallback"| ART
+
+    CFG -.-> ORCH_SKILL & GRAPH
+    RCADOCS -.-> SUBS & NODES
+    ART -.-> SUBS & NODES
+    SUBS --> DEVIN_LLM
+    NODES --> CLAUDE
+    SUBS & NODES --> OUT
+    OUT -.-> LOG
+```
+
+**Reading it**: two parallel implementations share the same service registry (`config/services.yaml`), artifact tree (`artifacts/`), and historical RCA corpus (`input/RCAdocs/`). The Devin layer is prompt-orchestrated (skills coordinate markdown-defined subagents); the LangGraph layer is code-orchestrated (explicit graph topology, deterministic nodes, Claude invoked only for synthesis and scoring). Both degrade gracefully per source and converge on the same `report.md` + `report.pdf` output.
+
+---
+
 ## Repository layout
 
 ```
