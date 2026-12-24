@@ -53,6 +53,7 @@ debug_RCA/
 ├── repos/                           # cloned service repos (gitignored)
 ├── scripts/
 │   └── md_to_pdf.py                 # markdown → PDF via styled HTML + headless Chrome
+├── framework/                       # standalone LangGraph + Claude pipeline (see framework/README.md)
 └── logs/
     └── debug-workflow.log           # append-only workflow log
 ```
@@ -249,6 +250,10 @@ Facts and hypotheses are kept separate; conflicting evidence across sources is s
 To independently audit the scoring, run `/hypothesis_score_debug_skill <report-path>` — it re-scores each hypothesis against the raw artifacts with a weighted rubric, appends a `## Score audit` section to the report, and regenerates the PDF.
 
 ---
+
+## Standalone framework
+
+`framework/` contains a runnable Python implementation of the same pipeline using **LangGraph** (orchestration) and **Claude** (report synthesis) — for running RCA outside Devin sessions. See `framework/README.md` for setup (`pip install -r framework/requirements.txt`, `framework/.env`).
 
 ## Logging
 
