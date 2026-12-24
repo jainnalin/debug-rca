@@ -17,7 +17,8 @@ incident input
    │    ├─ cloudwatch   → artifacts/cloudwatch/
    │    └─ github       → artifacts/triage/changes.json
    ├─ analyze_patterns  → index input/RCAdocs/
-   └─ write_report      → Claude synthesis → report.md + report.pdf
+   ├─ write_report      → Claude synthesis → report.md + report.pdf
+   └─ score_report      → independent hypothesis audit → appends "## Score audit" + regenerates PDF
 ```
 
 State is a `langgraph` `RCAState` (TypedDict) with an `operator.add` reducer for findings. Each investigator writes artifacts to the repo's `artifacts/` tree and returns a status finding — unavailable sources degrade gracefully instead of failing the run.
@@ -37,7 +38,10 @@ cp .env.example .env   # fill in credentials
 python -m debug_rca "Q3UYLJ70P755Z3"
 python -m debug_rca "https://workspace.slack.com/archives/C123/p1780815772691679"
 python -m debug_rca payments-api --start 2026-12-20T14:00:00Z --end 2026-12-20T15:30:00Z
+python -m debug_rca "INC-123" --thread-id inc-123   # checkpointed run — resume/retry safe
 ```
+
+**Checkpointing**: pass `--thread-id` to persist graph state to `artifacts/triage/checkpoints.sqlite` (via `langgraph-checkpoint-sqlite`). Re-running with the same thread id resumes from the last completed node instead of restarting.
 
 Output: per-source status lines, then `artifacts/triage/<service>-<incident>-report.md` + `.pdf`.
 
