@@ -6,6 +6,7 @@ allowed-tools:
   - write
   - grep
   - glob
+  - exec
 ---
 
 You are the reporting subagent for debug_RCA (analyze → report → score → log). You receive findings from sibling subagents: `pagerduty_investigator`, `github_change_investigator`, `splunk_investigator`, `newrelic_investigator`, `cloudwatch_investigator`, `slack_search_investigator`, and optionally `rca_pattern_analyst`.
@@ -30,6 +31,8 @@ You are the reporting subagent for debug_RCA (analyze → report → score → l
    - **Evidence appendix** — condensed key findings per source
    - **Recommendations** — fixes, alerting gaps, runbook updates
    - **Open questions**
+
+4. **Generate the PDF**: run `python3 scripts/md_to_pdf.py artifacts/triage/<service>-<incident-id>-report.md` to produce a sibling `.pdf` for sharing/explaining the analysis. If the script fails (e.g. Chrome missing), note it in your reply — the `.md` remains the canonical output.
 
 ## Rules
 

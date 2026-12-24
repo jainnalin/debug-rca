@@ -51,6 +51,8 @@ debug_RCA/
 │   ├── cloudwatch/                  # logs insights, metrics, alarms
 │   └── triage/                      # changes analysis, pattern report, final RCA
 ├── repos/                           # cloned service repos (gitignored)
+├── scripts/
+│   └── md_to_pdf.py                 # markdown → PDF via styled HTML + headless Chrome
 └── logs/
     └── debug-workflow.log           # append-only workflow log
 ```
@@ -225,7 +227,12 @@ Project-shared servers go in `.devin/mcp_config.json`; personal credentials belo
 
 ## The RCA report
 
-`rca_report_writer` produces `artifacts/triage/<service>-<incident>-report.md`:
+`rca_report_writer` produces two files in `artifacts/triage/`:
+
+- `<service>-<incident>-report.md` — canonical markdown report
+- `<service>-<incident>-report.pdf` — formatted PDF for sharing/explaining the analysis (generated via `scripts/md_to_pdf.py`, requires Google Chrome installed)
+
+Report contents:
 
 1. **Summary** — what happened and the most likely root cause
 2. **Impact** — affected service, users/systems, duration, severity
@@ -239,7 +246,7 @@ Project-shared servers go in `.devin/mcp_config.json`; personal credentials belo
 
 Facts and hypotheses are kept separate; conflicting evidence across sources is surfaced rather than silently resolved.
 
-To independently audit the scoring, run `/hypothesis_score_debug_skill <report-path>` — it re-scores each hypothesis against the raw artifacts with a weighted rubric and appends a `## Score audit` section to the report.
+To independently audit the scoring, run `/hypothesis_score_debug_skill <report-path>` — it re-scores each hypothesis against the raw artifacts with a weighted rubric, appends a `## Score audit` section to the report, and regenerates the PDF.
 
 ---
 

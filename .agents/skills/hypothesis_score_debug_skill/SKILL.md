@@ -38,4 +38,4 @@ Produce a score 0–100 per hypothesis with a one-line justification per criteri
 
 - Ranked hypothesis table: hypothesis, score, key supporting evidence, key contradicting evidence
 - Verdict: which hypothesis the evidence supports, confidence level (high/medium/low), and what's missing to raise confidence
-- If scoring a report file, append a `## Score audit` section to it; otherwise print the table
+- If scoring a report file, append a `## Score audit` section to it, then regenerate the PDF with `python3 scripts/md_to_pdf.py <report-path>` so the shared PDF includes the audit; otherwise print the table
