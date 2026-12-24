@@ -1,0 +1,538 @@
+{
+  "run_id": "baseline-langgraph",
+  "implementation": "langgraph",
+  "window": [
+    "2026-12-20T00:00:00+00:00",
+    "2026-12-24T00:00:00+00:00"
+  ],
+  "incidents": [
+    {
+      "id": "BENCH-001",
+      "service": "payments-api",
+      "category": "deploy-regression",
+      "difficulty": "easy",
+      "latency_s": 2.18,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-001-report.md",
+        "payments-api-BENCH-001-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-002",
+      "service": "payments-api",
+      "category": "dependency",
+      "difficulty": "medium",
+      "latency_s": 1.6,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-002-report.pdf",
+        "payments-api-BENCH-002-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-003",
+      "service": "auth-service",
+      "category": "security",
+      "difficulty": "medium",
+      "latency_s": 1.46,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-003-report.md",
+        "payments-api-BENCH-003-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-004",
+      "service": "notification-service",
+      "category": "queue",
+      "difficulty": "easy",
+      "latency_s": 1.31,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-004-report.md",
+        "payments-api-BENCH-004-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-005",
+      "service": "search-api",
+      "category": "config-change",
+      "difficulty": "hard",
+      "latency_s": 1.35,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-005-report.md",
+        "payments-api-BENCH-005-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-006",
+      "service": "checkout-web",
+      "category": "cert-dns",
+      "difficulty": "medium",
+      "latency_s": 1.45,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-006-report.pdf",
+        "payments-api-BENCH-006-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-007",
+      "service": "ledger-service",
+      "category": "deploy-regression",
+      "difficulty": "hard",
+      "latency_s": 1.2,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-007-report.pdf",
+        "payments-api-BENCH-007-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-008",
+      "service": "auth-service",
+      "category": "upstream",
+      "difficulty": "medium",
+      "latency_s": 1.45,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-008-report.md",
+        "payments-api-BENCH-008-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-009",
+      "service": "notification-service",
+      "category": "config-change",
+      "difficulty": "hard",
+      "latency_s": 1.34,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-009-report.md",
+        "payments-api-BENCH-009-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-010",
+      "service": "payments-api",
+      "category": "runtime",
+      "difficulty": "medium",
+      "latency_s": 1.44,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-010-report.md",
+        "payments-api-BENCH-010-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-011",
+      "service": "search-api",
+      "category": "capacity",
+      "difficulty": "medium",
+      "latency_s": 1.43,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-011-report.md",
+        "payments-api-BENCH-011-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-012",
+      "service": "checkout-web",
+      "category": "config-change",
+      "difficulty": "easy",
+      "latency_s": 1.33,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-012-report.pdf",
+        "payments-api-BENCH-012-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-013",
+      "service": "ledger-service",
+      "category": "data",
+      "difficulty": "hard",
+      "latency_s": 1.23,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-013-report.pdf",
+        "payments-api-BENCH-013-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-014",
+      "service": "notification-service",
+      "category": "upstream",
+      "difficulty": "medium",
+      "latency_s": 1.43,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-014-report.pdf",
+        "payments-api-BENCH-014-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-015",
+      "service": "payments-api",
+      "category": "feature-flag",
+      "difficulty": "medium",
+      "latency_s": 1.5,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-015-report.md",
+        "payments-api-BENCH-015-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-016",
+      "service": "auth-service",
+      "category": "dependency",
+      "difficulty": "medium",
+      "latency_s": 1.31,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-016-report.pdf",
+        "payments-api-BENCH-016-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-017",
+      "service": "search-api",
+      "category": "upstream",
+      "difficulty": "hard",
+      "latency_s": 1.2,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-017-report.md",
+        "payments-api-BENCH-017-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-018",
+      "service": "payments-api",
+      "category": "runtime",
+      "difficulty": "easy",
+      "latency_s": 1.18,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-018-report.md",
+        "payments-api-BENCH-018-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-019",
+      "service": "ledger-service",
+      "category": "capacity",
+      "difficulty": "medium",
+      "latency_s": 1.29,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-019-report.pdf",
+        "payments-api-BENCH-019-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-020",
+      "service": "checkout-web",
+      "category": "config-change",
+      "difficulty": "medium",
+      "latency_s": 1.51,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-020-report.pdf",
+        "payments-api-BENCH-020-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-021",
+      "service": "notification-service",
+      "category": "queue",
+      "difficulty": "medium",
+      "latency_s": 1.39,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-021-report.pdf",
+        "payments-api-BENCH-021-report.md"
+      ]
+    },
+    {
+      "id": "BENCH-022",
+      "service": "auth-service",
+      "category": "runtime",
+      "difficulty": "hard",
+      "latency_s": 1.27,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-022-report.md",
+        "payments-api-BENCH-022-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-023",
+      "service": "payments-api",
+      "category": "data",
+      "difficulty": "medium",
+      "latency_s": 1.48,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-023-report.md",
+        "payments-api-BENCH-023-report.pdf"
+      ]
+    },
+    {
+      "id": "BENCH-024",
+      "service": "ledger-service",
+      "category": "data",
+      "difficulty": "hard",
+      "latency_s": 1.29,
+      "error": null,
+      "sources": {
+        "pagerduty": "unavailable",
+        "slack": "unavailable",
+        "splunk": "unavailable",
+        "newrelic": "unavailable",
+        "cloudwatch": "error",
+        "github": "unavailable",
+        "rca_patterns": "skipped",
+        "hypothesis_score": "skipped"
+      },
+      "reports": [
+        "payments-api-BENCH-024-report.md",
+        "payments-api-BENCH-024-report.pdf"
+      ]
+    }
+  ]
+}
