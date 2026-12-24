@@ -15,10 +15,12 @@ def main() -> int:
     p.add_argument("--service", help="explicit service name from config/services.yaml")
     p.add_argument("--start", help="window start (ISO 8601)")
     p.add_argument("--end", help="window end (ISO 8601)")
+    p.add_argument("--thread-id", help="checkpoint thread id — reuses/resumes saved state")
     args = p.parse_args()
 
     state = run(args.incident, service=args.service,
-                window_start=args.start, window_end=args.end)
+                window_start=args.start, window_end=args.end,
+                thread_id=args.thread_id)
 
     print("== Findings ==")
     for f in state.get("findings", []):

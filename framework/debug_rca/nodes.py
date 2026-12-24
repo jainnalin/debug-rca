@@ -257,3 +257,52 @@ Rules: separate confirmed facts from hypotheses; cite sources inline; surface co
     cfg.append_log(f"[{_now().isoformat()}] rca_report_writer | service: {svc_name} | "
                    f"incident: {iid} | report: {md_path.name}")
     return {"report_md": str(md_path), "report_pdf": pdf_path}
+
+
+def score_report(state: RCAState) -> dict[str, Any]:
+    """Post-report hypothesis audit — mirrors hypothesis_score_debug_skill."""
+    md_path = state.get("report_md")
+    if not md_path or not Path(md_path).exists():
+        return {"findings": [_finding("hypothesis_score", "skipped", "no report to score")]}
+    md = Path(md_path).read_text()
+    api_key = os.environ.get("ANTHROPIC_API_KEY")
+    if not api_key:
+        return {"findings": [_finding("hypothesis_score", "skipped", "ANTHROPIC_API_KEY not set")]}
+
+    prompt = f"""Audit the root-cause hypotheses in this RCA report. Re-score each independently against the evidence — do NOT inherit the report's scores.
+
+Rubric (score 0-100 each): timing correlation (high weight), error-signature match (high), blast radius (medium), historical pattern match (medium), contradicting evidence (high penalty).
+
+Append a '## Score audit' section to the report containing:
+- Ranked hypothesis table: hypothesis | score | key supporting evidence | key contradicting evidence
+- Verdict: top hypothesis, confidence (high/medium/low), what's missing to raise confidence
+
+Report markdown:
+
+{md}"""
+    try:
+        import anthropic
+        client = anthropic.Anthropic()
+        resp = client.messages.create(model="claude-sonnet-4-5", max_tokens=4096,
+                                      messages=[{"role": "user", "content": prompt}])
+        audit = resp.content[0].text
+    except Exception as e:
+        return {"findings": [_finding("hypothesis_score", "error", str(e))]}
+
+    if "## Score audit" not in md:
+        md = md.rstrip() + "\n\n" + audit
+    Path(md_path).write_text(md)
+
+    pdf_path = None
+    try:
+        r = subprocess.run(["python3", str(cfg.PDF_SCRIPT), md_path],
+                           capture_output=True, text=True, timeout=120)
+        if r.returncode == 0:
+            pdf_path = str(Path(md_path).with_suffix(".pdf"))
+    except Exception:
+        pass
+
+    cfg.append_log(f"[{_now().isoformat()}] hypothesis_score | report: {Path(md_path).name}")
+    return {"report_pdf": pdf_path,
+            "findings": [_finding("hypothesis_score", "ok", "score audit appended", md_path)]}
+
