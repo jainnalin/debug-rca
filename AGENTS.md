@@ -23,6 +23,7 @@ debug_RCA/
 ├── artifacts/                      # all investigation output (gitignored)
 │   ├── pagerduty/  slack/  splunk/  newrelic/  cloudwatch/  triage/
 ├── repos/                          # cloned service repos (gitignored)
+├── framework/                      # standalone LangGraph + Claude pipeline (see framework/README.md)
 └── logs/debug-workflow.log         # workflow log
 ```
 
@@ -71,6 +72,10 @@ Orchestration & maintenance:
 ```
 
 Setup order: `/service_register_debug_skill` per service → fill manual fields in `config/services.yaml` → add past RCAs to `input/RCAdocs/` → `/rca_patterns_debug_skill`.
+
+## Git workflow
+
+Never push directly to `main`. Always create a feature branch, open a PR, and let the user merge via GitHub.
 
 ## Access requirements
 

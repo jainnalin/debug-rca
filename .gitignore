@@ -16,3 +16,11 @@ logs/*.log
 
 # Local MCP config with personal credentials
 .devin/mcp_config.local.json
+
+# Framework local env
+framework/.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
